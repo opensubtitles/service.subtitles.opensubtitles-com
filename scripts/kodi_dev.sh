@@ -24,6 +24,7 @@
 #   scripts/kodi_dev.sh setup 1x|2x     create the worktree + dev instance skeleton
 #   scripts/kodi_dev.sh deploy 1x|2x    copy the line's checkout into its instance
 #   scripts/kodi_dev.sh run 1x|2x       launch Kodi against that instance
+#   scripts/kodi_dev.sh restart 1x|2x   quit that Kodi, deploy, launch again
 #   scripts/kodi_dev.sh log 1x|2x       stream that instance's add-on log lines
 #   scripts/kodi_dev.sh guard           fail if any unsafe symlink exists
 #   scripts/kodi_dev.sh status          show every instance and how it is wired
@@ -183,7 +184,7 @@ cmd_deploy() {
 
   note "Deployed $line: $src -> $dest"
   copy_missing_deps "$addons" "$dest"
-  enable_in_instance "$addons"
+  enable_in_instance "$addons" "$line"
   note "Restart Kodi (or disable/enable the add-on) for background-service changes to load."
 }
 
@@ -240,15 +241,15 @@ copy_missing_deps() {
 # the instance's Addons DB. Only while Kodi is closed: a running Kodi keeps the
 # enabled state in memory and would not see the change.
 enable_in_instance() {
-  local addons="$1" db src_db now id origin
+  local addons="$1" line="$2" db src_db now id origin
   command -v sqlite3 >/dev/null || { note "  sqlite3 not found - enable the add-on in Kodi: Add-ons > My add-ons"; return 0; }
   db="$(newest_addons_db "$(db_dir_for_addons "$addons")")"
   if [ -z "$db" ]; then
     note "  No Addons DB yet (first launch pending). Run Kodi once, quit, then deploy again to enable the add-on."
     return 0
   fi
-  if pgrep -x Kodi >/dev/null 2>&1 || pgrep -x kodi.bin >/dev/null 2>&1; then
-    note "  Kodi is running - not touching its DB. Quit Kodi and deploy again, or enable in Add-ons > My add-ons."
+  if [ -n "$(instance_pid "$line")" ]; then
+    note "  $line Kodi is running - not touching its DB. Use: scripts/kodi_dev.sh restart $line"
     return 0
   fi
   src_db="$(newest_addons_db "$(db_dir_for_addons "$(addons_dir_for_home "$HOME")")")"
@@ -279,6 +280,38 @@ cmd_run() {
   # instance: own addons, own userdata, own log, own library.
   note "Launching Kodi with HOME=$home"
   HOME="$home" "$bin" &
+}
+
+# Stop the Kodi running a line's instance. Found by who holds THAT instance's
+# log file open - works however Kodi was launched and can never match the
+# main Kodi (different HOME, different log). SIGTERM is Kodi's clean quit
+# (settings saved, services stopped); SIGKILL only after 20s.
+instance_pid() {
+  local log; log="$(log_file_for_home "$(home_for_line "$1")")"
+  [ -f "$log" ] || return 0
+  lsof -t "$log" 2>/dev/null | head -1
+}
+
+stop_instance() {
+  local pid i
+  pid="$(instance_pid "$1")"
+  [ -n "$pid" ] || { note "$1 Kodi is not running"; return 0; }
+  note "Quitting $1 Kodi (pid $pid)..."
+  kill -TERM "$pid" 2>/dev/null || true
+  for i in $(seq 1 40); do
+    kill -0 "$pid" 2>/dev/null || break
+    sleep 0.5
+  done
+  if kill -0 "$pid" 2>/dev/null; then
+    note "  still running after 20s - forcing"
+    kill -KILL "$pid" 2>/dev/null || true
+  fi
+}
+
+cmd_restart() {
+  stop_instance "$1"
+  cmd_deploy "$1"
+  cmd_run "$1"
 }
 
 cmd_log() {
@@ -313,8 +346,9 @@ case "${1:-}" in
   setup)  require_line "${2:-}"; cmd_setup "$2" ;;
   deploy) require_line "${2:-}"; cmd_deploy "$2" ;;
   run)    require_line "${2:-}"; cmd_run "$2" ;;
+  restart) require_line "${2:-}"; cmd_restart "$2" ;;
   log)    require_line "${2:-}"; cmd_log "$2" ;;
   guard)  cmd_guard ;;
   status) cmd_status ;;
-  *)      sed -n '3,30p' "${BASH_SOURCE[0]}"; exit 1 ;;
+  *)      sed -n '3,31p' "${BASH_SOURCE[0]}"; exit 1 ;;
 esac

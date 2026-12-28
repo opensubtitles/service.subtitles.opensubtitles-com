@@ -44,6 +44,7 @@ Use `scripts/kodi_dev.sh` — it keeps the 1.x and 2.x lines in separate Kodi in
 
 ```bash
 scripts/kodi_dev.sh setup 2x && scripts/kodi_dev.sh deploy 2x && scripts/kodi_dev.sh run 2x
+scripts/kodi_dev.sh restart 2x # quit that dev Kodi, deploy, relaunch - picks up background-service edits
 scripts/kodi_dev.sh guard      # run before ANY install-from-repository test
 ```
 

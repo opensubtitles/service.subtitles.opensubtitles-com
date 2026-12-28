@@ -31,6 +31,7 @@ Everything below is handled by `scripts/kodi_dev.sh`, which keeps the lines and 
 scripts/kodi_dev.sh setup 2x      # create the dev instance (and, for 1x, the worktree)
 scripts/kodi_dev.sh deploy 2x     # rsync a COPY of the checkout into that instance
 scripts/kodi_dev.sh run 2x        # launch Kodi against it (isolated HOME)
+scripts/kodi_dev.sh restart 2x    # quit that Kodi cleanly, deploy, relaunch (background-service edits)
 scripts/kodi_dev.sh log 2x        # stream that instance's add-on log lines
 scripts/kodi_dev.sh guard         # fail on any unsafe symlink, anywhere
 scripts/kodi_dev.sh status        # what is wired where
