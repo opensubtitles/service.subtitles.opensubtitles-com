@@ -182,7 +182,87 @@ cmd_deploy() {
     "$src/" "$dest/"
 
   note "Deployed $line: $src -> $dest"
+  copy_missing_deps "$addons" "$dest"
+  enable_in_instance "$addons"
   note "Restart Kodi (or disable/enable the add-on) for background-service changes to load."
+}
+
+# ------------------------------------------------------- dependencies / enable
+
+# Non-optional, non-xbmc.* <import addon="..."> ids from an addon.xml.
+required_addon_ids() {
+  grep -oE '<import [^>]*>' "$1" 2>/dev/null \
+    | grep -v 'optional="true"' \
+    | sed -nE 's/.*addon="([^"]+)".*/\1/p' \
+    | grep -v '^xbmc\.' || true
+}
+
+newest_addons_db() {
+  # Addons33.db on Kodi 19-22; pick the highest schema number present.
+  { ls "$1"/Addons*.db 2>/dev/null || true; } | sort -V | tail -1
+}
+
+db_dir_for_addons() { printf '%s/userdata/Database' "$(dirname "$1")"; }
+
+# Copy every missing dependency (transitively) from the default Kodi profile.
+# Plain copies, never links. Ids found nowhere are reported for a manual install.
+# Sets DEPLOYED_DEPS to the ids this instance needs enabled.
+DEPLOYED_DEPS=""
+copy_missing_deps() {
+  local addons="$1" dest="$2" src_addons queue id seen="" missing=""
+  src_addons="$(addons_dir_for_home "$HOME")"
+  queue="$(required_addon_ids "$dest/addon.xml")"
+  DEPLOYED_DEPS=""
+  while [ -n "$queue" ]; do
+    id="${queue%%$'\n'*}"
+    [ "$id" = "$queue" ] && queue="" || queue="${queue#*$'\n'}"
+    case " $seen " in *" $id "*) continue ;; esac
+    seen="$seen $id"
+    if [ ! -d "$addons/$id" ]; then
+      if [ -d "$src_addons/$id" ] && [ ! -L "$src_addons/$id" ]; then
+        cp -R "$src_addons/$id" "$addons/"
+        note "  dependency $id: copied from default profile"
+      else
+        missing="$missing $id"
+        continue
+      fi
+    fi
+    DEPLOYED_DEPS="$DEPLOYED_DEPS $id"
+    local sub; sub="$(required_addon_ids "$addons/$id/addon.xml")"
+    [ -n "$sub" ] && queue="$(printf '%s\n%s' "$queue" "$sub" | sed '/^$/d')"
+  done
+  [ -n "$missing" ] && note "  WARNING: dependencies not found locally:$missing - install them from the Kodi add-on repository inside this instance."
+  return 0
+}
+
+# Kodi registers add-ons it finds on disk (not installed through it) as
+# DISABLED, so a fresh deploy is invisible. Enable the add-on and its deps in
+# the instance's Addons DB. Only while Kodi is closed: a running Kodi keeps the
+# enabled state in memory and would not see the change.
+enable_in_instance() {
+  local addons="$1" db src_db now id origin
+  command -v sqlite3 >/dev/null || { note "  sqlite3 not found - enable the add-on in Kodi: Add-ons > My add-ons"; return 0; }
+  db="$(newest_addons_db "$(db_dir_for_addons "$addons")")"
+  if [ -z "$db" ]; then
+    note "  No Addons DB yet (first launch pending). Run Kodi once, quit, then deploy again to enable the add-on."
+    return 0
+  fi
+  if pgrep -x Kodi >/dev/null 2>&1 || pgrep -x kodi.bin >/dev/null 2>&1; then
+    note "  Kodi is running - not touching its DB. Quit Kodi and deploy again, or enable in Add-ons > My add-ons."
+    return 0
+  fi
+  src_db="$(newest_addons_db "$(db_dir_for_addons "$(addons_dir_for_home "$HOME")")")"
+  now="$(date '+%Y-%m-%d %H:%M:%S')"
+  for id in $ADDON_ID $DEPLOYED_DEPS; do
+    origin=""
+    if [ "$id" != "$ADDON_ID" ]; then
+      [ -n "$src_db" ] && origin="$(sqlite3 "$src_db" "select origin from installed where addonID='$id';" 2>/dev/null || true)"
+      [ -n "$origin" ] || origin="repository.xbmc.org"
+    fi
+    sqlite3 "$db" "insert or ignore into installed(addonID,enabled,installDate,origin) values('$id',1,'$now','$origin');
+                   update installed set enabled=1, disabledReason=0 where addonID='$id';"
+  done
+  note "  Enabled in $(basename "$db"): $ADDON_ID$DEPLOYED_DEPS"
 }
 
 # ------------------------------------------------------------------- run / log

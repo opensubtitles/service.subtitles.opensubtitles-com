@@ -36,6 +36,8 @@ scripts/kodi_dev.sh guard         # fail on any unsafe symlink, anywhere
 scripts/kodi_dev.sh status        # what is wired where
 ```
 
+`deploy` also makes the add-on visible. Kodi registers add-ons it finds on disk (not installed through it) as **disabled**, and the dev instance starts without `script.module.requests`. So `deploy` copies missing dependencies, transitively, from the default Kodi profile (plain copies, never links) and sets `enabled=1` in the instance's `Addons33.db`. It only touches the DB while Kodi is closed (a running Kodi keeps the enabled state in memory). On a brand-new instance there is no DB until the first launch: run Kodi once, quit, then `deploy` again.
+
 Instant-edit symlinking is still available where it is safe — inside a dev instance with no repository installed:
 
 ```bash
