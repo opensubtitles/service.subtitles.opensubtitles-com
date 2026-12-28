@@ -678,22 +678,26 @@ class OpenSubtitlesProvider:
     def rate_subtitle(self, subtitle_id, rating: int, sync=None):
         """Submits user quality feedback for a subtitle.
 
-        !! PROPOSED ENDPOINT - not yet in the published OpenAPI spec (re-verified
-        2026-08-29 against stoplight open_api.json, saved as docs/open_api.json;
-        the spec ends at /download, /utilities/guessit and /ai/*). Contract
-        agreed with the API team:
+        NOT IN THE PUBLISHED OPENAPI SPEC YET, but deployed: live on
+        api.opensubtitles.com since 2026-11-23 (opensubtitles-dev/osdb3#309;
+        contract and measurements in vlsub-opensubtitles-com
+        docs/api-feedback-request.md, which VLSub dev uses in production).
+        It replaced the earlier proposal POST /subtitles/rate, which never
+        shipped - every 2.0 rating sent there got a 404 and was dropped.
 
-            POST /api/v1/subtitles/rate     (JWT bearer required)
-            { "subtitle_id": <int>,         # the subtitle entity id, NOT file_id
-              "rating": <int 1..5>,         # 1 bad, 2 poor, 3 okay, 4 good, 5 excellent
-              "sync": <bool, optional> }    # subtitles were in sync with the video
+            PUT /api/v1/subtitles/rating    (JWT bearer required)
+            { "subtitle": {"subtitle_id": "<id>"},   # string or number
+              "rating": <int 1..5>,
+              "sync": "good" | "bad" | "unknown",
+              "client": "<user agent>" }
 
-        Returns True on 2xx. A 404 means the server side is not deployed yet -
-        logged and reported as False, never raised.
+        200 = saved. Errors are {code, message}: unknown_subtitle 404,
+        own_upload 403, invalid 422. A 401 means the cached token was refused:
+        log in once more and resend (a refused request was not carried out).
 
         On False, self.last_rate_error names why, so the caller can tell the
         user (a silent failure looked like a lost vote): "invalid",
-        "not_logged_in", "not_deployed", "rejected" or "network".
+        "not_logged_in", "not_deployed", "own_upload", "rejected", "network".
         """
         self.last_rate_error = None
         try:
@@ -728,28 +732,46 @@ class OpenSubtitlesProvider:
             self.last_rate_error = "not_logged_in"
             return False
 
-        url = API_URL + "subtitles/rate"
-        headers = {"Authorization": "Bearer " + self.user_token}
-        payload = {"subtitle_id": int(subtitle_id), "rating": int(rating)}
-        if sync is not None:
-            payload["sync"] = bool(sync)
+        url = API_URL + "subtitles/rating"
+        payload = {"subtitle": {"subtitle_id": str(subtitle_id)},
+                   "rating": int(rating),
+                   "sync": {True: "good", False: "bad"}.get(sync, "unknown"),
+                   "client": get_user_agent()}
 
         try:
-            resp = self.session.post(url, json=payload, headers=headers, timeout=10)
+            resp = None
+            for attempt in (1, 2):
+                headers = {"Authorization": "Bearer " + self.user_token}
+                resp = self.session.put(url, json=payload, headers=headers, timeout=10)
+                if resp.status_code != 401 or attempt == 2:
+                    break
+                # token refused (expired / other API server): fresh login, resend once
+                logging("Rating: token refused (401), logging in again")
+                self.user_token = None
+                self.login()
+                if not self.user_token:
+                    break
             if resp.status_code in (200, 201):
-                logging(f"Submitted rating for subtitle {subtitle_id}: rating={payload.get('rating') if isinstance(payload, dict) else None}")
+                logging(f"Submitted rating for subtitle {subtitle_id}: rating={payload['rating']}")
                 return True
-            if resp.status_code == 404:
-                logging("Rating endpoint not deployed on API yet (404) - feedback dropped")
+            code = ""
+            try:
+                err = resp.json() or {}
+                code = str(err.get("code") or err.get("error_code") or "")
+            except Exception:
+                pass
+            if resp.status_code == 401:
+                self.last_rate_error = "not_logged_in"
+            elif resp.status_code == 403 and code == "own_upload":
+                self.last_rate_error = "own_upload"
+            elif resp.status_code == 404 and code != "unknown_subtitle":
                 self.last_rate_error = "not_deployed"
-                return False
-            # Status and emptiness only. A response body can echo request
+            else:
+                self.last_rate_error = "rejected"
+            # Status and error code only. A response body can echo request
             # context (ids, headers, the submitted payload) and Kodi debug logs
-            # get pasted on public forums - 1.0.90 removed the last body-bearing
-            # log line in the 1.x line and gate rule G13 now enforces it.
-            logging(f"Rating submission rejected: status={resp.status_code}, "
-                    f"empty={not (resp.text or '').strip()}")
-            self.last_rate_error = "rejected"
+            # get pasted on public forums - gate rule G13 enforces this.
+            logging(f"Rating submission rejected: status={resp.status_code}, code={code or '-'}")
             return False
         except Exception as e:
             logging(f"Error submitting subtitle rating: {type(e).__name__}")

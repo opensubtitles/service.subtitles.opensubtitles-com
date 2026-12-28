@@ -871,6 +871,7 @@ class OpenSubtitlesPlayer(xbmc.Player):
         "not_logged_in": 32296,
         "not_deployed": 32297,
         "rejected": 32298,
+        "own_upload": 32302,
     }
 
     def _prompt_rating(self, session, natural_end):

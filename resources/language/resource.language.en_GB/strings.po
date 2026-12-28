@@ -341,7 +341,7 @@ msgid "Rating not sent: log in to OpenSubtitles.com in the add-on settings"
 msgstr ""
 
 msgctxt "#32297"
-msgid "Rating not sent: the rating service is not available yet"
+msgid "Rating not sent: the rating service is not available right now"
 msgstr ""
 
 msgctxt "#32298"
@@ -358,4 +358,8 @@ msgstr ""
 
 msgctxt "#32301"
 msgid "Open add-on settings"
+msgstr ""
+
+msgctxt "#32302"
+msgid "Rating not sent: you cannot rate your own upload"
 msgstr ""

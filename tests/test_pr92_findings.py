@@ -75,17 +75,58 @@ def test_rate_subtitle_does_not_touch_undefined_attributes():
     assert provider.rate_subtitle(12345, 5) is False
 
 
-def test_rate_subtitle_posts_with_the_bearer_token():
+def test_rate_subtitle_puts_the_live_contract_with_the_bearer_token():
     provider = OpenSubtitlesProvider("key", "user", "pass")
     provider.cache = MagicMock()
     provider.cache.get.return_value = "jwt-token"
     response = MagicMock(status_code=200)
-    with patch.object(provider.session, "post", return_value=response) as post:
+    with patch.object(provider.session, "put", return_value=response) as put:
         assert provider.rate_subtitle("777", 4, sync=True) is True
-    url = post.call_args[0][0]
-    assert url == "https://api.opensubtitles.com/api/v1/subtitles/rate"
-    assert post.call_args.kwargs["headers"]["Authorization"] == "Bearer jwt-token"
-    assert post.call_args.kwargs["json"] == {"subtitle_id": 777, "rating": 4, "sync": True}
+    url = put.call_args[0][0]
+    assert url == "https://api.opensubtitles.com/api/v1/subtitles/rating"
+    assert put.call_args.kwargs["headers"]["Authorization"] == "Bearer jwt-token"
+    body = put.call_args.kwargs["json"]
+    assert body["subtitle"] == {"subtitle_id": "777"}
+    assert body["rating"] == 4 and body["sync"] == "good"
+    assert body["client"]
+
+
+@pytest.mark.parametrize("sync, wire", [(True, "good"), (False, "bad"), (None, "unknown")])
+def test_rate_subtitle_sync_values(sync, wire):
+    provider = OpenSubtitlesProvider("key", "user", "pass")
+    provider.cache = MagicMock()
+    provider.cache.get.return_value = "jwt-token"
+    with patch.object(provider.session, "put", return_value=MagicMock(status_code=200)) as put:
+        provider.rate_subtitle(1, 5, sync=sync)
+    assert put.call_args.kwargs["json"]["sync"] == wire
+
+
+@pytest.mark.parametrize("status, code, reason", [
+    (404, "unknown_subtitle", "rejected"),
+    (404, "", "not_deployed"),
+    (403, "own_upload", "own_upload"),
+    (422, "invalid", "rejected"),
+])
+def test_rate_subtitle_error_reasons(status, code, reason):
+    provider = OpenSubtitlesProvider("key", "user", "pass")
+    provider.cache = MagicMock()
+    provider.cache.get.return_value = "jwt-token"
+    resp = MagicMock(status_code=status)
+    resp.json.return_value = {"code": code, "message": "x"}
+    with patch.object(provider.session, "put", return_value=resp):
+        assert provider.rate_subtitle(1, 3) is False
+    assert provider.last_rate_error == reason
+
+
+def test_rate_subtitle_relogs_once_on_401():
+    provider = OpenSubtitlesProvider("key", "user", "pass")
+    provider.cache = MagicMock()
+    provider.cache.get.return_value = "jwt-token"
+    responses = [MagicMock(status_code=401), MagicMock(status_code=200)]
+    with patch.object(provider.session, "put", side_effect=responses) as put, \
+         patch.object(provider, "login") as login:
+        assert provider.rate_subtitle(1, 3) is True
+    assert login.call_count == 1 and put.call_count == 2
 
 
 # --- transcriber.py:614 - result url received the bearer token --------------
