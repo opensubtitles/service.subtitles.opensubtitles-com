@@ -690,15 +690,22 @@ class OpenSubtitlesProvider:
 
         Returns True on 2xx. A 404 means the server side is not deployed yet -
         logged and reported as False, never raised.
+
+        On False, self.last_rate_error names why, so the caller can tell the
+        user (a silent failure looked like a lost vote): "invalid",
+        "not_logged_in", "not_deployed", "rejected" or "network".
         """
+        self.last_rate_error = None
         try:
             subtitle_id = int(subtitle_id)
         except (TypeError, ValueError):
             # Mock/dev sessions carry non-numeric ids; never submit those.
             logging(f"Refusing to submit rating for non-numeric subtitle_id {subtitle_id!r}")
+            self.last_rate_error = "invalid"
             return False
         if not 1 <= int(rating) <= 5:
             logging(f"Refusing to submit out-of-range rating {rating}")
+            self.last_rate_error = "invalid"
             return False
 
         # Rating requires the JWT. `self.logged_in` / `self.base_url` /
@@ -708,14 +715,17 @@ class OpenSubtitlesProvider:
         if not self.user_token:
             if not (self.username and self.password):
                 logging("Not logged in and no credentials - rating not submitted")
+                self.last_rate_error = "not_logged_in"
                 return False
             try:
                 self.login()
             except Exception as e:
                 logging(f"Login failed before submitting rating: {type(e).__name__}")
+                self.last_rate_error = "not_logged_in"
                 return False
         if not self.user_token:
             logging("No auth token after login attempt - rating not submitted")
+            self.last_rate_error = "not_logged_in"
             return False
 
         url = API_URL + "subtitles/rate"
@@ -731,6 +741,7 @@ class OpenSubtitlesProvider:
                 return True
             if resp.status_code == 404:
                 logging("Rating endpoint not deployed on API yet (404) - feedback dropped")
+                self.last_rate_error = "not_deployed"
                 return False
             # Status and emptiness only. A response body can echo request
             # context (ids, headers, the submitted payload) and Kodi debug logs
@@ -738,7 +749,9 @@ class OpenSubtitlesProvider:
             # log line in the 1.x line and gate rule G13 now enforces it.
             logging(f"Rating submission rejected: status={resp.status_code}, "
                     f"empty={not (resp.text or '').strip()}")
+            self.last_rate_error = "rejected"
             return False
         except Exception as e:
             logging(f"Error submitting subtitle rating: {type(e).__name__}")
+            self.last_rate_error = "network"
             return False

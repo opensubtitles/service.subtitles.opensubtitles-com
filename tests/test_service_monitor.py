@@ -248,3 +248,33 @@ def test_fingerprint_contribution_runs_while_the_same_video_plays():
         player._contribute_sync_fingerprint(1)
     contribute.assert_called_once()
     assert contribute.call_args[0][0] == "/media/film.mkv"
+
+
+@pytest.mark.parametrize("reason, string_id", [
+    ("not_logged_in", 32296),
+    ("not_deployed", 32297),
+    ("rejected", 32298),
+    ("network", 32299),
+    (None, 32299),
+])
+def test_rating_failure_is_shown_to_the_user(reason, string_id):
+    """A cast vote must never vanish silently: every failure gets a notification."""
+    player = OpenSubtitlesPlayer()
+    session = {"subtitle_id": "123", "title": "Inception", "release": "x",
+               "start_time": time.time() - 3600, "total_time": 7200}
+    dialog = MagicMock()
+    dialog.select.return_value = 3
+    dialog.yesnocustom.return_value = 2  # skip sync question
+
+    def fake_rate(self, *a, **kw):
+        self.last_rate_error = reason
+        return False
+
+    shown = []
+    with patch("resources.lib.background_service.xbmcgui.Dialog", return_value=dialog), \
+         patch("resources.lib.background_service.OpenSubtitlesProvider.rate_subtitle", fake_rate), \
+         patch("resources.lib.background_service.__language__", side_effect=lambda i: shown.append(i) or str(i)):
+        player._prompt_rating(session, natural_end=True)
+
+    dialog.notification.assert_called_once()
+    assert shown[-1] == string_id

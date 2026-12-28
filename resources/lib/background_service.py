@@ -866,6 +866,13 @@ class OpenSubtitlesPlayer(xbmc.Player):
         ("★★★★★   5 - Excellent", 5),
     ]
 
+    # provider.last_rate_error -> what the user is told when a vote is not saved
+    RATING_FAILURE_MESSAGES = {
+        "not_logged_in": 32296,
+        "not_deployed": 32297,
+        "rejected": 32298,
+    }
+
     def _prompt_rating(self, session, natural_end):
         try:
             elapsed = time.time() - session.get("start_time", 0)
@@ -915,12 +922,20 @@ class OpenSubtitlesPlayer(xbmc.Player):
 
             if success:
                 dialog.notification(__addon_name__, __language__(32246), _addon_icon(), 3000)
+            else:
+                # The user just cast a vote: always say what happened to it.
+                reason = getattr(provider, "last_rate_error", None)
+                dialog.notification(__addon_name__,
+                                    __language__(self.RATING_FAILURE_MESSAGES.get(reason, 32299)),
+                                    xbmcgui.NOTIFICATION_WARNING, 5000)
 
         except AuthenticationError:
             log(__name__, "Rating vote rejected: credentials no longer valid")
             notify_account_problem("invalid")
         except Exception as e:
             log(__name__, f"Error during post-playback rating: {type(e).__name__}")
+            xbmcgui.Dialog().notification(__addon_name__, __language__(32299),
+                                          xbmcgui.NOTIFICATION_WARNING, 5000)
 
 
 UPDATE_CHECK_EVERY = 24 * 60 * 60  # once per day

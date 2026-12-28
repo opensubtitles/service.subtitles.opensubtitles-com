@@ -335,3 +335,19 @@ msgstr ""
 msgctxt "#32295"
 msgid "Setup complete"
 msgstr ""
+
+msgctxt "#32296"
+msgid "Rating not sent: log in to OpenSubtitles.com in the add-on settings"
+msgstr ""
+
+msgctxt "#32297"
+msgid "Rating not sent: the rating service is not available yet"
+msgstr ""
+
+msgctxt "#32298"
+msgid "Rating not sent: the server did not accept it"
+msgstr ""
+
+msgctxt "#32299"
+msgid "Rating not sent: check your connection and try again later"
+msgstr ""
