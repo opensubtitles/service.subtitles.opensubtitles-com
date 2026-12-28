@@ -112,10 +112,10 @@ Details: [fast-track update notification](https://github.com/opensubtitles/servi
 
 ## 🆕 What's New — everything since the official Kodi repo version (v1.0.9)
 
-The official Kodi repository still ships **v1.0.9**; the fast-track repository
-serves **v1.0.36** — twenty-seven releases of work. This branch is the upcoming
-**v2.0.0** NEW GENERATION release (background service, auto-download, rating,
-AI features) built on top of all of it. If you are coming from the Kodi repo version, this is
+The official Kodi repository ships the 1.x line; the fast-track repository
+(kodi.opensubtitles.com) now serves **v2.0.0~beta1**, the first public beta of the
+NEW GENERATION release (setup guide, background service, auto-download, rating,
+subtitle sync, AI transcription) built on top of every 1.x fix. If you are coming from the Kodi repo version, this is
 effectively a new add-on:
 
 ### 🔍 Search & matching

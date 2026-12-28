@@ -1,3 +1,17 @@
+v2.0.0~beta1 (2026-12-28)
+FIRST PUBLIC BETA of the 2.x line, served by the fast-track repository (kodi.opensubtitles.com) only - the official Kodi repository keeps the 1.x line
+- first-run setup guide (once, never over playback; re-run from Settings > General): login, auto-download, rating prompt, and explicit consent for speech-fingerprint sharing
+- speech-fingerprint sharing is now opt-in: default off, visible at the standard settings level so it can always be revoked
+- rating is sent to the live PUT /subtitles/rating endpoint (deployed 2026-11-23); the earlier proposed POST /subtitles/rate never shipped and every rating sent there was dropped
+- the rating prompt always reports the outcome: saved, not logged in, own upload, service unavailable, rejected, or no connection
+- [SYNC] finds local sidecar subtitles (<video>*.srt/vtt/ass/ssa/sub and a Subs/ folder) that Kodi shows as "(External)"; several candidates -> the user picks
+- [SETTINGS] row as the last entry of every subtitle search opens the add-on settings (ignored when Kodi auto-picks the first result)
+- sync service username/password settings removed: sync will authenticate through the OpenSubtitles.com account
+- settings: shortened AI/sync labels, help text on every automation toggle, reordered rows, honest "service URL is empty" message
+- two error-level lines the 2.0 line wrote to every Kodi log are gone
+- subtitle sync engine live against sync.opensubtitles.com (since 2026-08-30): moviehash fast path, client fingerprint tier, audio fallback, 0.6 confidence gate
+- includes every 1.x fix through v1.0.91
+
 v2.0.0-sync-plumbing (2026-08-29, develop only)
 - subtitle synchronization plumbing behind the expert toggle subtitle_sync_enabled (docs/subtitle_sync_plan.md): a [SYNC] row in every search and a once-per-session offer when the user keeps nudging Kodi's subtitle delay
 - resources/lib/syncer.py is the engine socket with a documented drop-in contract - the alignment engine itself arrives from project subsync when finished; until then both paths show an honest coming-soon dialog

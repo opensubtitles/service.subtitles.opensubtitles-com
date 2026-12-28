@@ -44,7 +44,7 @@ def run_pytest():
 def check_version_consistency():
     gate("version consistency")
     addon_xml = open(os.path.join(REPO, "addon.xml"), encoding="utf-8").read()
-    version = re.search(r'id="service\.subtitles\.opensubtitles-com"[^>]*?version="([\d.]+)"',
+    version = re.search(r'id="service\.subtitles\.opensubtitles-com"[^>]*?version="([\w.~+-]+)"',
                         addon_xml, re.DOTALL).group(1)
     print(f"  addon.xml: {version}")
 

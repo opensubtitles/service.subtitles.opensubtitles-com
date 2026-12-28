@@ -99,11 +99,25 @@ def fetch_official_kodi_version():
 
 
 def parse_version_tuple(v_str):
-    """Converts version string (e.g. '1.0.15') into integer tuple for comparison."""
+    """Comparable key for a version string, ordered the way Kodi orders them.
+
+    Kodi follows Debian: anything after "~" is a PRE-release and sorts BELOW
+    the release itself, so 1.0.91 < 2.0.0~beta1 < 2.0.0~beta2 < 2.0.0. A
+    plain digit scan got this wrong ("2.0.0~beta1" read as 2.0.0.1, newer
+    than the final 2.0.0), which would tell beta users the final release is
+    older than what they run.
+
+    Key: release numbers padded to 4 places, then 1 for a release or 0 plus
+    the pre-release numbers - e.g. "1.0.15" -> (1, 0, 15, 0, 1).
+    """
     if not v_str:
-        return (0, 0, 0)
-    numbers = re.findall(r"\d+", str(v_str))
-    return tuple(int(n) for n in numbers) if numbers else (0, 0, 0)
+        return (0, 0, 0, 0, 1)
+    main, sep, pre = str(v_str).partition("~")
+    numbers = [int(n) for n in re.findall(r"\d+", main)][:4]
+    numbers += [0] * (4 - len(numbers))
+    if not sep:
+        return tuple(numbers) + (1,)
+    return tuple(numbers) + (0,) + tuple(int(n) for n in re.findall(r"\d+", pre))
 
 
 def extract_remote_version(xml_content):

@@ -11,11 +11,17 @@ from check_updates import (
 )
 
 def test_parse_version_tuple():
-    assert parse_version_tuple("1.0.15") == (1, 0, 15)
-    assert parse_version_tuple("1.0.16.2") == (1, 0, 16, 2)
-    assert parse_version_tuple("v2.0.0") == (2, 0, 0)
-    assert parse_version_tuple("") == (0, 0, 0)
-    assert parse_version_tuple("1.0.16") > parse_version_tuple("1.0.15")
+    p = parse_version_tuple
+    assert p("1.0.15") == p("v1.0.15") == p("1.0.15.0")
+    assert p("1.0.16.2") > p("1.0.16") > p("1.0.15")
+    assert p("2.0.0") > p("1.0.91")
+    assert p("") < p("0.0.1")
+
+
+def test_parse_version_tuple_orders_prereleases_like_kodi():
+    p = parse_version_tuple
+    assert p("1.0.91") < p("2.0.0~beta1") < p("2.0.0~beta2") < p("2.0.0") < p("2.0.1")
+    assert p("2.0.0~beta10") > p("2.0.0~beta9")
 
 
 def test_extract_remote_version_single_addon():
