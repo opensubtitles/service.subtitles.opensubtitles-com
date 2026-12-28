@@ -37,7 +37,7 @@ REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SHIPPED_DIRS = ("resources/lib",)
 SHIPPED_ROOT_GLOBS = ("service.py", "clear_cache.py", "check_updates.py",
                       "test_connection.py", "buy_credits.py", "show_qr.py",
-                      "service_monitor.py")
+                      "service_monitor.py", "setup_guide.py")
 
 TYPE_NAMES = {"str", "list", "dict", "int", "float", "tuple", "set", "bytes"}
 DICTISH_NAMES = {"item", "data", "media_data", "params", "query", "result",

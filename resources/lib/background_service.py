@@ -281,7 +281,7 @@ class OpenSubtitlesPlayer(xbmc.Player):
             threading.Thread(target=self._track_local_subtitle_session,
                              args=(generation,), daemon=True).start()
 
-        # Sync-cache contribution (default ON, sync_fingerprint_contrib):
+        # Sync-cache contribution (opt-in, sync_fingerprint_contrib):
         # donate this release's speech fingerprint so any later sync of it is
         # instant for everyone. Local fast sources only - syncer measures.
         threading.Thread(target=self._contribute_sync_fingerprint, args=(generation,),
@@ -1066,6 +1066,10 @@ def run_service():
 
     # Update check only - account state belongs to Test Connection (single writer)
     threading.Thread(target=check_for_update_silently, daemon=True).start()
+
+    # One-time setup guide (also asks consent for fingerprint sharing).
+    from resources.lib.setup_guide import maybe_run_first_time
+    threading.Thread(target=maybe_run_first_time, args=(monitor, player), daemon=True).start()
 
     last_update_probe = time.time()
 

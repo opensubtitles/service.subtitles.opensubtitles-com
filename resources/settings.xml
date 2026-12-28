@@ -44,6 +44,18 @@
                         <data>RunScript(special://home/addons/service.subtitles.opensubtitles-com/test_connection.py)</data>
                     </control>
                 </setting>
+                <setting id="setup_guide" type="action" label="32285">
+                    <level>0</level>
+                    <default/>
+                    <control type="button" format="action">
+                        <close>true</close>
+                        <data>RunScript(special://home/addons/service.subtitles.opensubtitles-com/setup_guide.py)</data>
+                    </control>
+                </setting>
+                <setting id="setup_guide_done" type="boolean">
+                    <level>4</level>
+                    <default>false</default>
+                </setting>
                 <setting id="show_register_qr" type="action" label="32258">
                     <level>0</level>
                     <default/>
@@ -227,29 +239,39 @@
         </category>
         <category id="automation" label="32240">
             <group id="1">
-                <setting id="auto_download" type="boolean" label="32241">
+                <setting id="auto_download" type="boolean" label="32241" help="32287">
                     <level>0</level>
                     <default>false</default>
                     <control type="toggle" />
                 </setting>
-                <setting id="prompt_rating" type="boolean" label="32243">
+                <setting id="prompt_rating" type="boolean" label="32243" help="32288">
+                    <level>0</level>
+                    <default>false</default>
+                    <control type="toggle" />
+                </setting>
+                <!-- Data sharing needs consent: default OFF, asked in the first-run
+                     setup guide (resources/lib/setup_guide.py). Standard level so a
+                     user can always see and revoke it. Independent of the sync
+                     toggle below - contributing helps everyone, using sync is a
+                     separate choice. -->
+                <setting id="sync_fingerprint_contrib" type="boolean" label="32283" help="32284">
                     <level>0</level>
                     <default>false</default>
                     <control type="toggle" />
                 </setting>
                 <!-- EXPERIMENTAL: adds an "[AI] Generate by transcription" row to
-                     every subtitle search (docs/ai_transcription_plan.md).
-                     Expert level: the server side is still PROPOSED. -->
-                <setting id="ai_transcription_enabled" type="boolean" label="32273">
+                     every subtitle search (docs/ai_transcription_plan.md). -->
+                <setting id="ai_transcription_enabled" type="boolean" label="32273" help="32289">
                     <level>3</level>
                     <default>false</default>
                     <control type="toggle" />
                 </setting>
-                <!-- EXPERIMENTAL: subtitle synchronization plumbing
-                     (docs/subtitle_sync_plan.md). Adds a "[SYNC] Fix timing"
-                     row to searches and the delay-nudge offer; the engine
-                     itself arrives from project subsync in a later build. -->
-                <setting id="subtitle_sync_enabled" type="boolean" label="32276">
+                <!-- EXPERIMENTAL: subtitle synchronization against the subsync
+                     service (docs/subtitle_sync_plan.md). Adds a "[SYNC] Fix
+                     timing" row to searches and the delay-nudge offer. No
+                     separate login: auth will go through the OpenSubtitles.com
+                     account the add-on already has. -->
+                <setting id="subtitle_sync_enabled" type="boolean" label="32276" help="32290">
                     <level>3</level>
                     <default>false</default>
                     <control type="toggle" />
@@ -261,35 +283,6 @@
                         <dependency type="enable" setting="subtitle_sync_enabled">true</dependency>
                     </dependencies>
                     <control type="edit" format="string" />
-                </setting>
-                <setting id="sync_service_user" type="string" label="32281" parent="subtitle_sync_enabled">
-                    <level>3</level>
-                    <default/>
-                    <constraints>
-                        <allowempty>true</allowempty>
-                    </constraints>
-                    <dependencies>
-                        <dependency type="enable" setting="subtitle_sync_enabled">true</dependency>
-                    </dependencies>
-                    <control type="edit" format="string" />
-                </setting>
-                <setting id="sync_fingerprint_contrib" type="boolean" label="32283" help="32284">
-                    <level>3</level>
-                    <default>true</default>
-                    <control type="toggle" />
-                </setting>
-                <setting id="sync_service_pass" type="string" label="32282" parent="subtitle_sync_enabled">
-                    <level>3</level>
-                    <default/>
-                    <constraints>
-                        <allowempty>true</allowempty>
-                    </constraints>
-                    <dependencies>
-                        <dependency type="enable" setting="subtitle_sync_enabled">true</dependency>
-                    </dependencies>
-                    <control type="edit" format="string">
-                        <hidden>true</hidden>
-                    </control>
                 </setting>
             </group>
         </category>

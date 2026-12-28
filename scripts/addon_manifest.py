@@ -34,6 +34,7 @@ INCLUDE_ENTRIES = {
     "check_updates.py",
     "show_qr.py",
     "buy_credits.py",
+    "setup_guide.py",
     # background service declared in addon.xml (xbmc.service) - without it the
     # shipped add-on loses auto-download, alerts and the update check entirely
     "service_monitor.py",

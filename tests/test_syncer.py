@@ -388,11 +388,11 @@ def test_rate_limit_surfaces_retry_after(tmp_path):
 
 # --- background fingerprint contribution -----------------------------------
 
-def test_contribution_enabled_defaults_on():
+def test_contribution_enabled_is_opt_in():
     from resources.lib import syncer
     addon = xbmcaddon.Addon()
     addon.setSetting("sync_fingerprint_contrib", "")
-    assert syncer.contribution_enabled() is True     # default ON
+    assert syncer.contribution_enabled() is False    # no consent -> nothing sent
     addon.setSetting("sync_fingerprint_contrib", "false")
     assert syncer.contribution_enabled() is False
     addon.setSetting("sync_fingerprint_contrib", "true")

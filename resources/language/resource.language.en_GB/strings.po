@@ -257,7 +257,7 @@ msgid "This subtitle is an on-demand AI translation and needs AI credits - your 
 msgstr ""
 
 msgctxt "#32273"
-msgid "AI transcription: offer generating subtitles when searching (experimental, uses AI credits)"
+msgid "AI transcription (experimental, uses AI credits)"
 msgstr ""
 
 msgctxt "#32274"
@@ -265,7 +265,7 @@ msgid "Test: Mock transcription server (pipeline runs without network)"
 msgstr ""
 
 msgctxt "#32276"
-msgid "Subtitle synchronization: offer fixing timing of the current subtitle (experimental)"
+msgid "Subtitle sync: offer timing fix (experimental)"
 msgstr ""
 
 msgctxt "#32277"
@@ -277,19 +277,11 @@ msgid "Try automatic subtitle synchronization?"
 msgstr ""
 
 msgctxt "#32279"
-msgid "The synchronization engine is still under development and will activate in a future update."
+msgid "The subtitle sync service URL is empty. Set it in the add-on settings under Automation."
 msgstr ""
 
 msgctxt "#32280"
 msgid "Sync service URL"
-msgstr ""
-
-msgctxt "#32281"
-msgid "Sync service username"
-msgstr ""
-
-msgctxt "#32282"
-msgid "Sync service password"
 msgstr ""
 
 msgctxt "#32283"
@@ -297,5 +289,49 @@ msgid "Share speech fingerprints of played files"
 msgstr ""
 
 msgctxt "#32284"
-msgid "During playback of local files, upload an anonymous speech-activity fingerprint (no audio, video or file names) so subtitle synchronization becomes instant for everyone with the same release."
+msgid "While you play local files, send an anonymous speech-activity fingerprint (when someone speaks - no audio, no video, no file names) to OpenSubtitles.com, so subtitle sync becomes instant for everyone with the same release. Off unless you agree."
+msgstr ""
+
+msgctxt "#32285"
+msgid "Run setup guide"
+msgstr ""
+
+msgctxt "#32286"
+msgid "Welcome to OpenSubtitles.com. Answer a few quick questions to set up the add-on?[CR]Everything can be changed later in the add-on settings."
+msgstr ""
+
+msgctxt "#32287"
+msgid "When a video starts, download and load the best-matching subtitle in your preferred language automatically."
+msgstr ""
+
+msgctxt "#32288"
+msgid "After playback, ask whether the subtitle matched the video. Your answers improve the ranking for everyone."
+msgstr ""
+
+msgctxt "#32289"
+msgid "Adds a row to search results that generates subtitles from the video's audio with AI. Uses AI credits from your OpenSubtitles.com account."
+msgstr ""
+
+msgctxt "#32290"
+msgid "Adds a row to search results, and an offer when you keep adjusting the subtitle delay, that fixes the timing of the current subtitle automatically."
+msgstr ""
+
+msgctxt "#32291"
+msgid "Log in to your OpenSubtitles.com account now?[CR]No account yet? Create one for free at opensubtitles.com."
+msgstr ""
+
+msgctxt "#32292"
+msgid "Download the best-matching subtitle automatically when a video starts?"
+msgstr ""
+
+msgctxt "#32293"
+msgid "After playback, ask whether the subtitle matched the video?"
+msgstr ""
+
+msgctxt "#32294"
+msgid "Help make subtitle sync instant for everyone?[CR]While you play local files, the add-on can send an anonymous speech-activity fingerprint (when someone speaks - no audio, no video, no file names) to OpenSubtitles.com. Nothing is sent unless you agree. You can change this any time in the settings."
+msgstr ""
+
+msgctxt "#32295"
+msgid "Setup complete"
 msgstr ""

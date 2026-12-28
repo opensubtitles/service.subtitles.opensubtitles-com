@@ -22,7 +22,7 @@ remains as design history and as the crowdsourced-hint roadmap.
   `different_cut_suspected` and is refused with a clear dialog; +5 s-shifted
   control came back −4870 ms (exact). Corrected file is always NEW; the
   original is never touched.
-- Auth: settings (`sync_service_user/pass`) else the gitignored `.env`
+- Auth: the gitignored `.env` (dev only). No user-facing sync login: auth will go through the OpenSubtitles.com account the add-on already has
   (`SUBSYNC_USER/PASS`) — temporary Basic auth until the service mints
   Bearer keys (already specced server-side).
 - UI: [SYNC] dialog row (real language of the ACTIVE subtitle from the

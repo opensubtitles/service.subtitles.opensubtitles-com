@@ -109,12 +109,12 @@ def _read_env_auth(env_path):
 
 
 def _service_auth():
-    """Settings first; else the gitignored .env at the addon root (dev-box
-    convenience while the service runs behind Basic auth - the real auth
-    scheme replaces this whole function later)."""
-    user = (__addon__.getSetting("sync_service_user") or "").strip()
-    if user:
-        return (user, __addon__.getSetting("sync_service_pass") or "")
+    """Basic auth from the gitignored .env at the addon root, or None.
+
+    Dev-box only. Users never configure a separate sync login: the service
+    will authenticate through the OpenSubtitles.com account the add-on already
+    has, and that scheme replaces this function. Release ZIPs carry no .env,
+    so shipped builds send no auth (anonymous endpoints)."""
     root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
     return _read_env_auth(os.path.join(root, ".env"))
 
@@ -126,9 +126,10 @@ def engine_available():
 
 
 # --------------------------------------------------------------------------
-# Background fingerprint contribution (default ON, setting
-# sync_fingerprint_contrib). During playback of a LOCAL, FAST source the
-# service's cache is fed automatically: moviehash + speech mask, no job run.
+# Background fingerprint contribution (setting sync_fingerprint_contrib,
+# default OFF - opt-in consent asked by the first-run setup guide). With
+# consent, during playback of a LOCAL, FAST source the service's cache is
+# fed automatically: moviehash + speech mask, no job run.
 # A fingerprint is a binary speech-activity signal - no audio, no video, no
 # filenames leave the machine (see /v1/spec §2: "contains no reconstructable
 # audio content"). Slow sources are skipped by MEASURING the source's real
@@ -140,8 +141,9 @@ FAST_READ_MIN_MBPS = 20
 
 
 def contribution_enabled():
+    """Opt-in only: unset means no consent, so nothing is sent."""
     val = __addon__.getSetting("sync_fingerprint_contrib")
-    return (val or "true").lower() in ("true", "1")
+    return (val or "false").lower() in ("true", "1")
 
 
 def _source_read_mbps(path, sample_mb=8):
