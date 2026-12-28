@@ -235,6 +235,8 @@ class SubtitleDownloader:
             self.transcribe()
         elif self.params["action"] == "sync":
             self.sync()
+        elif self.params["action"] == "settings":
+            self.open_settings()
 
     def search(self, query=""):
         file_data = get_file_data(get_file_path())
@@ -901,6 +903,7 @@ class SubtitleDownloader:
 
         self._inject_transcribe_row()
         self._inject_sync_row()
+        self._inject_settings_row()
         xbmcplugin.endOfDirectory(self.handle)
 
     def _inject_sync_row(self):
@@ -933,6 +936,33 @@ class SubtitleDownloader:
             xbmcplugin.addDirectoryItem(handle=self.handle, url=url, listitem=list_item, isFolder=False)
         except Exception as e:
             log(__name__, f"sync row injection failed: {type(e).__name__}")
+
+    def _inject_settings_row(self):
+        """Always the LAST row: opens this add-on's settings straight from the
+        subtitle dialog (Kodi offers no settings button for subtitle services).
+        Never allowed to break the listing."""
+        try:
+            list_item = xbmcgui.ListItem(
+                label="",
+                label2="[COLOR cyan][SETTINGS][/COLOR] " + __language__(32301))
+            list_item.setArt({"icon": "0"})
+            url = f"plugin://{__scriptid__}/?action=settings"
+            xbmcplugin.addDirectoryItem(handle=self.handle, url=url, listitem=list_item, isFolder=False)
+        except Exception as e:
+            log(__name__, f"settings row injection failed: {type(e).__name__}")
+
+    def open_settings(self):
+        """action=settings - close the subtitle dialog, open our settings.
+
+        Only when the subtitle dialog is really open: with Kodi's "download
+        first subtitle" on and zero results this row is the first item, and
+        Kodi's silent auto-pick must not pop the settings over playback."""
+        if xbmc.getCondVisibility("Window.IsVisible(subtitlesearch)"):
+            xbmc.executebuiltin("Dialog.Close(subtitlesearch)")
+            xbmc.executebuiltin(f"Addon.OpenSettings({__scriptid__})")
+        else:
+            log(__name__, "settings row picked without the subtitle dialog - ignored")
+        xbmcplugin.endOfDirectory(self.handle)
 
     def sync(self):
         """action=sync - synchronize the active subtitle via the syncer socket.

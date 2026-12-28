@@ -355,3 +355,7 @@ msgstr ""
 msgctxt "#32300"
 msgid "Which subtitle should be synchronized?"
 msgstr ""
+
+msgctxt "#32301"
+msgid "Open add-on settings"
+msgstr ""
