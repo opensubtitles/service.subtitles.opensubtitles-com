@@ -351,3 +351,7 @@ msgstr ""
 msgctxt "#32299"
 msgid "Rating not sent: check your connection and try again later"
 msgstr ""
+
+msgctxt "#32300"
+msgid "Which subtitle should be synchronized?"
+msgstr ""

@@ -505,7 +505,8 @@ def sync_subtitle(sub_path, video_path=None, session=None, progress=None):
         log("sync requested but no service URL configured")
         raise EngineNotAvailable()
     if not sub_path or not os.path.exists(sub_path):
-        raise SyncError("The active subtitle file could not be located.")
+        raise SyncError("No subtitle file found for this video. Load a subtitle "
+                        "first, then fix its timing.")
     if not video_path or not os.path.exists(video_path):
         raise SyncError("The video file could not be located "
                         "(network sources are not supported yet).")

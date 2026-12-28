@@ -23,7 +23,7 @@ from resources.lib.matcher import rank_subtitles, get_match_display_tag, is_on_d
 from resources.lib.osclient.provider import OpenSubtitlesProvider
 from resources.lib.utilities import (get_params, log, error, redact_path, loggable_media,
                                      TEMP_MAX_AGE_SECONDS, remember_loaded_subtitle,
-                                     recall_loaded_subtitle)
+                                     recall_loaded_subtitle, find_sidecar_subtitles)
 
 __addon__ = xbmcaddon.Addon("service.subtitles.opensubtitles-com")
 __scriptid__ = __addon__.getAddonInfo("id")
@@ -939,8 +939,7 @@ class SubtitleDownloader:
 
         Resolution of "the active subtitle" follows the design doc: the
         background service's session knows the path for anything we loaded;
-        a video-folder sidecar is the fallback. Until the subsync engine is
-        bundled this shows the honest coming-soon dialog."""
+        a video-folder sidecar is the fallback (_active_subtitle_path)."""
         from resources.lib import syncer
         progress = None
         try:
@@ -980,10 +979,24 @@ class SubtitleDownloader:
         xbmcplugin.endOfDirectory(self.handle)
 
     def _active_subtitle_path(self):
-        """Best-effort path of the subtitle currently shown, or "" when unknown."""
-        # recall_loaded_subtitle() refuses a value stamped for another video,
-        # so [SYNC] can no longer retime the previous playback's subtitle.
-        return recall_loaded_subtitle()
+        """Best-effort path of the subtitle currently shown, or "" when unknown.
+
+        First the subtitle this add-on loaded (recall_loaded_subtitle() refuses
+        a value stamped for another video). Otherwise a local sidecar file next
+        to the video - Kodi shows those as "(External)" and never tells add-ons
+        their path. Several candidates: the user picks."""
+        path = recall_loaded_subtitle()
+        if path:
+            return path
+        candidates = find_sidecar_subtitles(get_file_path())
+        if len(candidates) <= 1:
+            return candidates[0] if candidates else ""
+        choice = xbmcgui.Dialog().select(__language__(32300),
+                                         [os.path.basename(c) for c in candidates])
+        if choice < 0:
+            from resources.lib import syncer
+            raise syncer.UserCancelled()
+        return candidates[choice]
 
     def _inject_transcribe_row(self):
         """EXPERIMENTAL (expert setting ai_transcription_enabled): one extra row

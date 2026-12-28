@@ -280,6 +280,35 @@ def remember_loaded_subtitle(subtitle_path, video_path=None):
         pass
 
 
+SIDECAR_SUBTITLE_EXTS = (".srt", ".vtt", ".ass", ".ssa", ".sub")
+
+
+def find_sidecar_subtitles(video_path):
+    """Local subtitle files that belong to a video: <stem>*.<ext> next to it,
+    and inside a Subs/ (any case) folder beside it. Sorted full paths; [] for
+    network/stream sources or any filesystem error."""
+    import os
+    try:
+        if not video_path or "://" in str(video_path):
+            return []
+        folder = os.path.dirname(video_path)
+        stem = os.path.splitext(os.path.basename(video_path))[0]
+        found = []
+        dirs = [folder] + [os.path.join(folder, d) for d in os.listdir(folder)
+                           if d.lower() == "subs" and os.path.isdir(os.path.join(folder, d))]
+        for d in dirs:
+            for name in os.listdir(d):
+                if not name.lower().endswith(SIDECAR_SUBTITLE_EXTS):
+                    continue
+                # next to the video the name must match; inside Subs/ any file counts
+                if d == folder and not name.startswith(stem):
+                    continue
+                found.append(os.path.join(d, name))
+        return sorted(found)
+    except Exception:
+        return []
+
+
 def recall_loaded_subtitle():
     """The remembered subtitle path, but only while it still belongs to what is
     playing now and still exists on disk. Returns "" otherwise."""
